@@ -7,10 +7,18 @@ binding = "DB" # 在Functions中通过env.DB访问
 database_name = "article-management-db"
 database_id = "your-d1-database-id-here"
 
+# 绑定R2存储桶
+[[ r2_buckets ]]
+binding = "IMAGE_BUCKET" # 在Functions中通过env.IMAGE_BUCKET访问
+bucket_name = "article-images"
+preview_bucket_name = "article-images-preview"
+
 # 环境变量
 [vars]
 API_KEY = "your-super-secret-api-key-here"
+R2_PUBLIC_URL = "https://your-account-id.r2.cloudflarestorage.com/article-images"
 
 # 本地开发环境变量
 [env.dev.vars]
 API_KEY = "your-super-secret-api-key-here"
+R2_PUBLIC_URL = "http://localhost:8788/article-images"

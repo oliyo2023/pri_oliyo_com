@@ -3,7 +3,27 @@ export async function onRequest(context) {
   const { slug } = params;
 
   if (!slug) {
-    return new Response(JSON.stringify({ error: 'Slug is required' }), {
+    return new Response(JSON.stringify({
+      error: 'Bad Request',
+      message: '缺少文章标识符'
+    }), {
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      },
+      status: 400
+    });
+  }
+
+  // 验证slug格式
+  const slugPattern = /^[a-zA-Z0-9_-]+$/;
+  if (!slugPattern.test(slug)) {
+    return new Response(JSON.stringify({
+      error: 'Invalid slug format',
+      message: '无效的文章标识符格式'
+    }), {
       headers: {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*',
@@ -39,17 +59,30 @@ export async function onRequest(context) {
       ).bind(slug).first();
 
       if (article) {
-        return new Response(JSON.stringify(article), {
+        // 处理标签数据
+        const processedArticle = {
+          ...article,
+          tags: article.tags ? article.tags.split(',').map(tag => tag.trim()) : []
+        };
+
+        return new Response(JSON.stringify(processedArticle), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         });
       } else {
-        return new Response(JSON.stringify({ error: 'Article not found' }), {
+        return new Response(JSON.stringify({
+          error: 'Article not found',
+          message: '文章未找到'
+        }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 404
         });
       }
     } catch (e) {
-      return new Response(JSON.stringify({ error: 'Failed to fetch article' }), {
+      console.error('Error fetching article:', e);
+      return new Response(JSON.stringify({
+        error: 'Internal server error',
+        message: '服务器内部错误，请稍后重试'
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500
       });
@@ -60,7 +93,10 @@ export async function onRequest(context) {
   if (request.method === 'PUT') {
     // 检查认证
     if (!isAuthenticated(request)) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      return new Response(JSON.stringify({
+        error: 'Unauthorized',
+        message: '无效的API密钥'
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 401
       });
@@ -68,14 +104,59 @@ export async function onRequest(context) {
 
     try {
       const data = await request.json();
-      const { title, content } = data;
+      const { title, content, category, tags } = data;
 
       // 验证至少有一个更新字段
-      if (!title && !content) {
-        return new Response(JSON.stringify({ error: 'At least one field (title or content) is required' }), {
+      if (!title && !content && category === undefined && tags === undefined) {
+        return new Response(JSON.stringify({
+          error: 'No fields to update',
+          message: '至少需要提供一个要更新的字段'
+        }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400
         });
+      }
+
+      // 验证字段长度
+      if (title && title.length > 200) {
+        return new Response(JSON.stringify({
+          error: 'Title too long',
+          message: '标题长度不能超过200个字符'
+        }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400
+        });
+      }
+
+      if (content && content.length > 50000) {
+        return new Response(JSON.stringify({
+          error: 'Content too long',
+          message: '内容长度不能超过50000个字符'
+        }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400
+        });
+      }
+
+      // 清理和验证分类
+      const cleanCategory = category ? category.trim().substring(0, 50) : undefined;
+
+      // 清理和验证标签
+      let cleanTags = undefined;
+      if (tags !== undefined) {
+        if (typeof tags === 'string') {
+          cleanTags = tags
+            .split(',')
+            .map(tag => tag.trim())
+            .filter(tag => tag.length > 0 && tag.length <= 30)
+            .slice(0, 10) // 最多10个标签
+            .join(',');
+        } else if (Array.isArray(tags)) {
+          cleanTags = tags
+            .filter(tag => tag && tag.length > 0 && tag.length <= 30)
+            .slice(0, 10)
+            .join(',');
+        }
       }
 
       // 更新文章
@@ -85,12 +166,22 @@ export async function onRequest(context) {
 
       if (title) {
         setters.push('title = ?');
-        bindings.push(title);
+        bindings.push(title.trim());
       }
 
       if (content) {
         setters.push('content = ?');
-        bindings.push(content);
+        bindings.push(content.trim());
+      }
+
+      if (cleanCategory !== undefined) {
+        setters.push('category = ?');
+        bindings.push(cleanCategory);
+      }
+
+      if (cleanTags !== undefined) {
+        setters.push('tags = ?');
+        bindings.push(cleanTags);
       }
 
       setters.push('updated_at = CURRENT_TIMESTAMP');
@@ -100,17 +191,27 @@ export async function onRequest(context) {
       const result = await env.DB.prepare(query).bind(...bindings).run();
 
       if (result.meta.changes === 0) {
-        return new Response(JSON.stringify({ error: 'Article not found or no changes made' }), {
+        return new Response(JSON.stringify({
+          error: 'Article not found',
+          message: '文章未找到或没有需要更新的内容'
+        }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 404
         });
       }
 
-      return new Response(JSON.stringify({ message: 'Article updated successfully' }), {
+      return new Response(JSON.stringify({
+        message: 'Article updated successfully',
+        success: true
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     } catch (e) {
-      return new Response(JSON.stringify({ error: 'Failed to update article: ' + e.message }), {
+      console.error('Error updating article:', e);
+      return new Response(JSON.stringify({
+        error: 'Internal server error',
+        message: '服务器内部错误，请稍后重试'
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500
       });
@@ -121,7 +222,10 @@ export async function onRequest(context) {
   if (request.method === 'DELETE') {
     // 检查认证
     if (!isAuthenticated(request)) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      return new Response(JSON.stringify({
+        error: 'Unauthorized',
+        message: '无效的API密钥'
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 401
       });
@@ -133,17 +237,27 @@ export async function onRequest(context) {
       ).bind(slug).run();
 
       if (result.meta.changes === 0) {
-        return new Response(JSON.stringify({ error: 'Article not found' }), {
+        return new Response(JSON.stringify({
+          error: 'Article not found',
+          message: '文章未找到'
+        }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 404
         });
       }
 
-      return new Response(JSON.stringify({ message: 'Article deleted successfully' }), {
+      return new Response(JSON.stringify({
+        message: 'Article deleted successfully',
+        success: true
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     } catch (e) {
-      return new Response(JSON.stringify({ error: 'Failed to delete article: ' + e.message }), {
+      console.error('Error deleting article:', e);
+      return new Response(JSON.stringify({
+        error: 'Internal server error',
+        message: '服务器内部错误，请稍后重试'
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500
       });
@@ -151,7 +265,10 @@ export async function onRequest(context) {
   }
 
   // 不支持的方法
-  return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+  return new Response(JSON.stringify({
+    error: 'Method not allowed',
+    message: '不支持的请求方法'
+  }), {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     status: 405
   });
