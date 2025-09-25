@@ -99,7 +99,7 @@ export default function CreateArticle() {
       <div className="container">
         <div className="breadcrumb fade-in">
           <div className="breadcrumb-nav">
-            <Link href="/">
+            <Link legacyBehavior href="/">
               <a className="breadcrumb-link">🏠 首页</a>
             </Link>
             <span className="breadcrumb-separator">›</span>
@@ -270,7 +270,7 @@ export default function CreateArticle() {
                   '🚀 发布文章'
                 )}
               </button>
-              <Link href="/">
+              <Link legacyBehavior href="/">
                 <a className="btn btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>
                   取消
                 </a>

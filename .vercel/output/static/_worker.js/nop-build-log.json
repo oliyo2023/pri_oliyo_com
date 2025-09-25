@@ -1,0 +1,50 @@
+{
+  "timestamp": 1758780175296,
+  "outputDir": ".vercel/output/static/_worker.js",
+  "versions": {
+    "@cloudflare/next-on-pages": "1.13.16"
+  },
+  "buildFiles": {
+    "functions": {
+      "invalid": [],
+      "middleware": [],
+      "edge": [],
+      "prerendered": [],
+      "ignored": []
+    },
+    "staticAssets": [
+      "/404.html",
+      "/_next/static/bpiH4rWOclXOWOFhC4cwt/_buildManifest.js",
+      "/_next/static/bpiH4rWOclXOWOFhC4cwt/_ssgManifest.js",
+      "/_next/static/chunks/230-6f6dbb566cd5139b.js",
+      "/_next/static/chunks/framework-b1e5f14688f9ffe6.js",
+      "/_next/static/chunks/main-21377f7628cb1b7a.js",
+      "/_next/static/chunks/pages/_app-c706762f6d261a58.js",
+      "/_next/static/chunks/pages/_error-5366f00fee9a89ba.js",
+      "/_next/static/chunks/pages/admin-567945b136b4b385.js",
+      "/_next/static/chunks/pages/article/[slug]-78d62790b21fc733.js",
+      "/_next/static/chunks/pages/create-df4f3ee7660ebe93.js",
+      "/_next/static/chunks/pages/edit/[slug]-d507123eca774d8b.js",
+      "/_next/static/chunks/pages/index-af8464f8a5fcdddf.js",
+      "/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "/_next/static/chunks/webpack-8cac0b4b405cede1.js",
+      "/_next/static/css/6692ba08388ddc44.css",
+      "/admin.html",
+      "/article/[slug].html",
+      "/create.html",
+      "/edit/[slug].html",
+      "/images/article-placeholder-2.jpg",
+      "/images/article-placeholder-3.jpg",
+      "/images/article-placeholder.jpg",
+      "/images/hero-bg.jpg",
+      "/index.html",
+      "/robots.txt",
+      "/sitemap.xml"
+    ],
+    "identifiers": {
+      "wasm": {},
+      "manifest": {},
+      "webpack": {}
+    }
+  }
+}

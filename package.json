@@ -4,10 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npx @cloudflare/next-on-pages",
+    "build": "next build",
+    "build:vercel": "next build",
+    "build:pages": "npx @cloudflare/next-on-pages",
     "export": "next build && next export",
     "start": "next start"
-  },
+ },
   "dependencies": {
     "next": "latest",
     "react": "latest",

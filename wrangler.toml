@@ -1,13 +1,15 @@
 name = "article-management-pages"
 compatibility_date = "2023-01-01"
 
-# 绑定D1数据库
+# Pages Functions 入口点
+pages_build_output_dir = "out"
+
+# 顶级绑定（在所有环境中共享）
 [[ d1_databases ]]
 binding = "DB" # 在Functions中通过env.DB访问
 database_name = "article-management-db"
-database_id = "your-d1-database-id-here"
+database_id = "dec9bb2c-0a43-4d17-9578-7edffd927197"
 
-# 绑定R2存储桶
 [[ r2_buckets ]]
 binding = "IMAGE_BUCKET" # 在Functions中通过env.IMAGE_BUCKET访问
 bucket_name = "article-images"
@@ -18,7 +20,38 @@ preview_bucket_name = "article-images-preview"
 API_KEY = "your-super-secret-api-key-here"
 R2_PUBLIC_URL = "https://your-account-id.r2.cloudflarestorage.com/article-images"
 
-# 本地开发环境变量
-[env.dev.vars]
+# 预览环境配置
+[env.preview]
+# 预览环境的绑定
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "article-management-db"
+database_id = "dec9bb2c-0a43-4d17-9578-7edffd927197"
+
+[[env.preview.r2_buckets]]
+binding = "IMAGE_BUCKET"
+bucket_name = "article-images"
+preview_bucket_name = "article-images-preview"
+
+# 预览环境变量
+[env.preview.vars]
 API_KEY = "your-super-secret-api-key-here"
 R2_PUBLIC_URL = "http://localhost:8788/article-images"
+
+# 生产环境配置
+[env.production]
+# 生产环境的绑定
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "article-management-db"
+database_id = "dec9bb2c-0a43-4d17-9578-7edffd927197"
+
+[[env.production.r2_buckets]]
+binding = "IMAGE_BUCKET"
+bucket_name = "article-images"
+preview_bucket_name = "article-images-preview"
+
+# 生产环境变量
+[env.production.vars]
+API_KEY = "your-super-secret-api-key-here"
+R2_PUBLIC_URL = "https://your-account-id.r2.cloudflarestorage.com/article-images"

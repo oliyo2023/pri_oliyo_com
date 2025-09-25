@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import Head from 'next/head';
+import ImagePlaceholder from '../components/ImagePlaceholder';
 
 export default function Home() {
   const [articles, setArticles] = useState([]);
@@ -14,6 +15,40 @@ export default function Home() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [itemsPerPage] = useState(10);
+  const [heroImage, setHeroImage] = useState(null);
+  const [visibleArticles, setVisibleArticles] = useState(new Set());
+  const articleGridRef = useRef(null);
+
+  // 模拟获取英雄图片
+  useEffect(() => {
+    // 使用本地英雄图片
+    setHeroImage('/images/hero-bg.jpg');
+  }, []);
+
+  // 用于处理文章卡片的可见性动画
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const index = parseInt(entry.target.dataset.index);
+            setVisibleArticles(prev => new Set([...prev, index]));
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '50px' }
+    );
+
+    const articleCards = articleGridRef.current?.querySelectorAll('.article-card');
+    articleCards?.forEach((card, index) => {
+      card.dataset.index = index;
+      observer.observe(card);
+    });
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [filteredArticles]);
 
   const fetchArticles = async (page = 1) => {
     try {
@@ -35,6 +70,8 @@ export default function Home() {
       setFilteredArticles(data.articles || []);
       setTotalPages(data.pagination?.totalPages || 1);
       setTotalItems(data.pagination?.totalItems || 0);
+      // 重置可见文章集合，以便新加载的文章也能触发动画
+      setVisibleArticles(new Set());
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,12 +87,17 @@ export default function Home() {
   useEffect(() => {
     if (searchTerm.trim() === '') {
       setFilteredArticles(articles);
+      // 重置可见文章集合
+      setVisibleArticles(new Set());
     } else {
       const filtered = articles.filter(article =>
         article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        article.slug.toLowerCase().includes(searchTerm.toLowerCase())
+        article.slug.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (article.excerpt && article.excerpt.toLowerCase().includes(searchTerm.toLowerCase()))
       );
       setFilteredArticles(filtered);
+      // 重置可见文章集合
+      setVisibleArticles(new Set());
     }
   }, [searchTerm, articles]);
 
@@ -69,7 +111,7 @@ export default function Home() {
     )
   )];
 
-  const clearFilters = () => {
+ const clearFilters = () => {
     setSearchTerm('');
     setSelectedCategory('');
     setSelectedTag('');
@@ -79,14 +121,16 @@ export default function Home() {
   const handlePageChange = (page) => {
     setCurrentPage(page);
     setLoading(true);
+    // 滚动到文章列表顶部
+    window.scrollTo({ top: document.querySelector('.article-list-section')?.offsetTop || 0, behavior: 'smooth' });
   };
 
   if (loading) {
     return (
       <>
         <Head>
-          <title>知识库 - 现代化文章管理系统</title>
-          <meta name="description" content="一个现代化的文章管理系统，支持文章创建、编辑、查看等功能" />
+          <title>流年观 - 现代化知识库</title>
+          <meta name="description" content="一个现代化的知识库系统，支持文章创建、编辑、查看等功能" />
         </Head>
         <div className="app">
           <div className="container">
@@ -121,21 +165,23 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>知识库 - 现代化文章管理系统</title>
-        <meta name="description" content="一个现代化的文章管理系统，支持文章创建、编辑、查看等功能。包含技术文章、生活分享、学习笔记等多种类型的优质内容。" />
+        <title>流年观 - 现代化知识库</title>
+        <meta name="description" content="一个现代化的知识库系统，支持文章创建、编辑、查看等功能。包含技术文章、生活分享、学习笔记等多种类型的优质内容。" />
         <meta name="keywords" content="知识库,文章管理,博客,文档,技术文章,学习笔记,生活分享" />
         <meta name="author" content="知识库系统" />
 
         {/* Open Graph / Facebook */}
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="知识库 - 现代化文章管理系统" />
-        <meta property="og:description" content="一个现代化的文章管理系统，支持文章创建、编辑、查看等功能。包含技术文章、生活分享、学习笔记等多种类型的优质内容。" />
-        <meta property="og:site_name" content="知识库" />
+        <meta property="og:title" content="流年观 - 现代化知识库" />
+        <meta property="og:description" content="一个现代化的知识库系统，支持文章创建、编辑、查看等功能。包含技术文章、生活分享、学习笔记等多种类型的优质内容。" />
+        <meta property="og:image" content="/images/hero-bg.jpg" />
+        <meta property="og:site_name" content="流年观" />
 
         {/* Twitter */}
         <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:title" content="知识库 - 现代化文章管理系统" />
-        <meta property="twitter:description" content="一个现代化的文章管理系统，支持文章创建、编辑、查看等功能。包含技术文章、生活分享、学习笔记等多种类型的优质内容。" />
+        <meta property="twitter:title" content="流年观 - 现代化知识库" />
+        <meta property="twitter:description" content="一个现代化的知识库系统，支持文章创建、编辑、查看等功能。包含技术文章、生活分享、学习笔记等多种类型的优质内容。" />
+        <meta property="twitter:image" content="/images/hero-bg.jpg" />
 
         {/* 结构化数据 */}
         <script
@@ -144,8 +190,8 @@ export default function Home() {
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "WebSite",
-              "name": "知识库",
-              "description": "一个现代化的文章管理系统，支持文章创建、编辑、查看等功能",
+              "name": "流年观",
+              "description": "一个现代化的知识库系统，支持文章创建、编辑、查看等功能",
               "url": process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
               "potentialAction": {
                 "@type": "SearchAction",
@@ -164,62 +210,74 @@ export default function Home() {
       </Head>
 
       <div className="app">
-        <div className="container">
-          <div className="header fade-in">
-            <div className="header-content">
-              <h1>📚 知识库</h1>
-              <div className="header-actions">
-                <Link href="/create">
-                  <a className="create-button">✨ 发布文章</a>
-                </Link>
+        {/* 粒子背景效果 */}
+        <div className="particles" id="particles"></div>
+        
+        {/* 英雄区域 */}
+        <section className="hero-section">
+          <div className="hero-content">
+            <div className="hero-text">
+              <h1 className="gradient-text neon-text floating">流年观</h1>
+              <p className="gradient-text">洞察世界，记录生活，分享知识</p>
+              <div className="hero-stats">
+                <div className="stat-item modern-card">
+                  <span className="stat-number gradient-text">{totalItems}</span>
+                  <span className="stat-label">篇文章</span>
+                </div>
+                <div className="stat-item modern-card">
+                  <span className="stat-number gradient-text">{categories.length}</span>
+                  <span className="stat-label">个分类</span>
+                </div>
+                <div className="stat-item modern-card">
+                  <span className="stat-number gradient-text">{allTags.length}</span>
+                  <span className="stat-label">个标签</span>
+                </div>
               </div>
+            </div>
+            <div className="hero-image modern-card">
+              {heroImage ? (
+                <img 
+                  src={heroImage} 
+                  alt="流年观知识库" 
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                <ImagePlaceholder 
+                  type="hero" 
+                  width={1200} 
+                  height={400} 
+                  alt="流年观知识库" 
+                />
+              )}
             </div>
           </div>
+        </section>
 
-          <div className="card fade-in">
-            <div className="card-header">
-              <h2 className="card-title">📄 所有文章</h2>
-              <div className="card-meta">
-                <span>共 {totalItems} 篇文章</span>
-              </div>
-            </div>
-
-            {/* 搜索和过滤区域 */}
-            <div className="filters-section" style={{ marginBottom: '2rem' }}>
-              <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        {/* 主要内容区域 */}
+        <div className="container">
+          {/* 搜索和过滤区域 */}
+          <section className="search-filters-section">
+            <div className="modern-card search-card">
+              <div className="form-grid search-grid">
                 <div className="form-group">
-                  <label htmlFor="search">🔍 搜索文章</label>
+                  <label htmlFor="search" className="gradient-text">🔍 搜索文章</label>
                   <input
                     type="text"
                     id="search"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="输入标题或标识符进行搜索..."
-                    style={{
-                      padding: '0.75rem 1rem',
-                      border: '2px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      fontSize: '1rem',
-                      transition: 'all 0.2s ease',
-                      background: 'white'
-                    }}
+                    placeholder="输入标题、内容或标识符进行搜索..."
+                    className="modern-input"
                   />
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="category">📂 分类筛选</label>
+                  <label htmlFor="category" className="gradient-text">📂 分类筛选</label>
                   <select
                     id="category"
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    style={{
-                      padding: '0.75rem 1rem',
-                      border: '2px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      fontSize: '1rem',
-                      transition: 'all 0.2s ease',
-                      background: 'white'
-                    }}
+                    className="modern-input"
                   >
                     <option value="">全部分类</option>
                     {categories.map(category => (
@@ -229,19 +287,12 @@ export default function Home() {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="tag">🏷️ 标签筛选</label>
+                  <label htmlFor="tag" className="gradient-text">🏷️ 标签筛选</label>
                   <select
                     id="tag"
                     value={selectedTag}
                     onChange={(e) => setSelectedTag(e.target.value)}
-                    style={{
-                      padding: '0.75rem 1rem',
-                      border: '2px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      fontSize: '1rem',
-                      transition: 'all 0.2s ease',
-                      background: 'white'
-                    }}
+                    className="modern-input"
                   >
                     <option value="">全部标签</option>
                     {allTags.map(tag => (
@@ -252,124 +303,167 @@ export default function Home() {
               </div>
 
               {(searchTerm || selectedCategory || selectedTag) && (
-                <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                <div className="filter-actions">
                   <button
                     onClick={clearFilters}
-                    className="btn btn-secondary"
+                    className="glass-button"
                   >
                     🧹 清空筛选
                   </button>
                 </div>
               )}
             </div>
+          </section>
 
-            <div className="article-list">
-              {filteredArticles.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-state-icon">
-                    {searchTerm || selectedCategory || selectedTag ? '🔍' : '📝'}
-                  </div>
-                  <h3>
-                    {searchTerm || selectedCategory || selectedTag ? '未找到匹配的文章' : '暂无文章'}
-                  </h3>
-                  <p>
-                    {searchTerm || selectedCategory || selectedTag
-                      ? '没有找到匹配条件的文章，尝试调整筛选条件吧！'
-                      : '来发布第一篇文章吧！'
-                    }
-                  </p>
-                  {(searchTerm || selectedCategory || selectedTag) && (
-                    <button
-                      onClick={clearFilters}
-                      className="btn btn-secondary"
-                      style={{ marginTop: '1rem' }}
-                    >
-                      清空筛选
-                    </button>
-                  )}
-                </div>
-              ) : (
-                filteredArticles.map(article => (
-                  <article key={article.id} className="article-item">
-                    <Link href="/article/[slug]" as={`/article/${article.slug}`}>
-                      <a className="article-title">{article.title}</a>
-                    </Link>
-                    <div className="article-excerpt">
-                      点击查看文章详情...
-                    </div>
-                    <div className="card-meta">
-                      <span>🕐 {new Date(article.created_at).toLocaleDateString('zh-CN')}</span>
-                      <span>🔗 /{article.slug}</span>
-                      {article.category && (
-                        <span>📂 {article.category}</span>
-                      )}
-                    </div>
-                    {article.tags && article.tags.length > 0 && (
-                      <div className="article-tags" style={{ marginTop: '0.5rem' }}>
-                        {article.tags.map((tag, index) => (
-                          <span
-                            key={index}
-                            className="tag"
-                            style={{
-                              display: 'inline-block',
-                              background: 'var(--secondary-color)',
-                              color: 'var(--text-secondary)',
-                              padding: '0.25rem 0.5rem',
-                              borderRadius: 'var(--radius-sm)',
-                              fontSize: '0.75rem',
-                              marginRight: '0.5rem',
-                              marginBottom: '0.25rem'
-                            }}
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </article>
-                ))
-              )}
+          {/* 文章列表区域 */}
+          <section className="article-list-section">
+            <div className="section-header">
+              <h2 className="section-title gradient-text neon-text">📚 精选文章</h2>
+              <div className="section-meta">
+                <span className="gradient-text">共 {filteredArticles.length} 篇文章</span>
+              </div>
             </div>
 
-            {/* 分页控件 */}
-            {totalPages > 1 && (
-              <div className="pagination" style={{
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: '0.5rem',
-                marginTop: '2rem',
-                padding: '1rem'
-              }}>
-                <button
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage <= 1}
-                  className="btn btn-secondary"
-                  style={{ padding: '0.5rem 1rem' }}
-                >
-                  ← 上一页
-                </button>
-
-                <span style={{
-                  padding: '0.5rem 1rem',
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.875rem'
-                }}>
-                  第 {currentPage} 页，共 {totalPages} 页
-                </span>
-
-                <button
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage >= totalPages}
-                  className="btn btn-secondary"
-                  style={{ padding: '0.5rem 1rem' }}
-                >
-                  下一页 →
-                </button>
+            {filteredArticles.length === 0 ? (
+              <div className="empty-state modern-card">
+                <div className="empty-state-icon floating">
+                  {searchTerm || selectedCategory || selectedTag ? '🔍' : '📝'}
+                </div>
+                <h3 className="gradient-text">
+                  {searchTerm || selectedCategory || selectedTag ? '未找到匹配的文章' : '暂无文章'}
+                </h3>
+                <p>
+                  {searchTerm || selectedCategory || selectedTag
+                    ? '没有找到匹配条件的文章，尝试调整筛选条件吧！'
+                    : '来发布第一篇文章吧！'
+                  }
+                </p>
+                {(searchTerm || selectedCategory || selectedTag) && (
+                  <button
+                    onClick={clearFilters}
+                    className="glass-button"
+                    style={{ marginTop: '1rem' }}
+                  >
+                    清空筛选
+                  </button>
+                )}
               </div>
+            ) : (
+              <>
+                <div className="article-grid" ref={articleGridRef}>
+                  {filteredArticles.map((article, index) => (
+                    <article
+                      key={article.id}
+                      className={`article-card modern-card ${visibleArticles.has(index) ? 'visible' : ''}`}
+                    >
+                      <Link legacyBehavior href="/article/[slug]" as={`/article/${article.slug}`}>
+                        <a className="article-link">
+                          <div className="article-image">
+                            {article.image ? (
+                              <img
+                                src={article.image}
+                                alt={article.title}
+                                style={{width: '100%', height: '100%', objectFit: 'cover'}}
+                              />
+                            ) : (
+                              <ImagePlaceholder 
+                                type="article" 
+                                width={400} 
+                                height={200} 
+                                alt={article.title} 
+                              />
+                            )}
+                          </div>
+                          <div className="article-content">
+                            <h3 className="article-title gradient-text">{article.title}</h3>
+                            <p className="article-excerpt">
+                              {article.excerpt || '点击查看详情...'}
+                            </p>
+                            <div className="article-meta">
+                              <span className="article-date">🕐 {new Date(article.created_at).toLocaleDateString('zh-CN')}</span>
+                              <span className="article-slug">🔗 {article.slug}</span>
+                            </div>
+                            {article.category && (
+                              <span className="modern-tag">📂 {article.category}</span>
+                            )}
+                            {article.tags && article.tags.length > 0 && (
+                              <div className="article-tags">
+                                {article.tags.map((tag, tagIndex) => (
+                                  <span
+                                    key={tagIndex}
+                                    className="modern-tag"
+                                  >
+                                    #{tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </a>
+                      </Link>
+                    </article>
+                  ))}
+                </div>
+
+                {/* 分页控件 */}
+                {totalPages > 1 && (
+                  <div className="pagination-section">
+                    <div className="pagination modern-card">
+                      <button
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage <= 1}
+                        className="glass-button pagination-btn"
+                      >
+                        ← 上一页
+                      </button>
+
+                      <div className="pagination-info">
+                        <span className="pagination-text gradient-text">
+                          第 {currentPage} 页，共 {totalPages} 页
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage >= totalPages}
+                        className="glass-button pagination-btn"
+                      >
+                        下一页 →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
-          </div>
+          </section>
         </div>
+
+        {/* 页脚 */}
+        <footer className="main-footer modern-card">
+          <div className="container">
+            <div className="footer-content">
+              <div className="footer-section">
+                <h4 className="gradient-text neon-text">流年观</h4>
+                <p>记录生活，分享知识</p>
+              </div>
+              <div className="footer-section">
+                <h4 className="gradient-text">快速链接</h4>
+                <ul>
+                  <li><Link legacyBehavior href="/"><a className="gradient-text">首页</a></Link></li>
+                  <li><Link legacyBehavior href="/create"><a className="gradient-text">创建文章</a></Link></li>
+                </ul>
+              </div>
+              <div className="footer-section">
+                <h4 className="gradient-text">联系方式</h4>
+                <p>邮箱: contact@liunian.com</p>
+                <p>微信: liunian_view</p>
+              </div>
+            </div>
+            <div className="footer-bottom">
+              <p className="gradient-text">&copy; 2025 流年观. 保留所有权利.</p>
+            </div>
+          </div>
+        </footer>
       </div>
     </>
   );

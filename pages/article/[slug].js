@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Head from 'next/head';
+import ImagePlaceholder from '../../components/ImagePlaceholder';
 
 export default function Article() {
   const router = useRouter();
@@ -66,7 +67,7 @@ export default function Article() {
           <div className="container">
             <div className="breadcrumb fade-in">
               <div className="breadcrumb-nav">
-                <Link href="/">
+                <Link legacyBehavior href="/">
                   <a className="breadcrumb-link">🏠 首页</a>
                 </Link>
                 <span className="breadcrumb-separator">›</span>
@@ -93,7 +94,7 @@ export default function Article() {
           <div className="container">
             <div className="breadcrumb fade-in">
               <div className="breadcrumb-nav">
-                <Link href="/">
+                <Link legacyBehavior href="/">
                   <a className="breadcrumb-link">🏠 首页</a>
                 </Link>
                 <span className="breadcrumb-separator">›</span>
@@ -134,6 +135,7 @@ export default function Article() {
         <meta property="og:description" content={excerpt} />
         <meta property="og:url" content={articleUrl} />
         <meta property="og:site_name" content="知识库" />
+        <meta property="og:image" content="https://source.unsplash.com/1200x630/?knowledge,education,books,learning" />
         <meta property="article:published_time" content={article.created_at} />
         <meta property="article:modified_time" content={article.updated_at} />
         {article.category && <meta property="article:section" content={article.category} />}
@@ -146,6 +148,7 @@ export default function Article() {
         <meta property="twitter:title" content={article.title} />
         <meta property="twitter:description" content={excerpt} />
         <meta property="twitter:url" content={articleUrl} />
+        <meta property="twitter:image" content="https://source.unsplash.com/1200x630/?knowledge,education,books,learning" />
 
         {/* 结构化数据 */}
         <script
@@ -185,27 +188,30 @@ export default function Article() {
       </Head>
 
       <div className="app">
+        {/* 粒子背景效果 */}
+        <div className="particles" id="article-particles"></div>
+        
         <div className="container">
-          <div className="breadcrumb fade-in">
+          <div className="breadcrumb modern-card fade-in">
             <div className="breadcrumb-nav">
-              <Link href="/">
-                <a className="breadcrumb-link">🏠 首页</a>
+              <Link legacyBehavior href="/">
+                <a className="breadcrumb-link gradient-text">🏠 首页</a>
               </Link>
-              <span className="breadcrumb-separator">›</span>
-              <span className="breadcrumb-current">📄 {article.title}</span>
+              <span className="breadcrumb-separator gradient-text">›</span>
+              <span className="breadcrumb-current gradient-text">📄 {article.title}</span>
             </div>
           </div>
 
-          <article className="card fade-in">
+          <article className="modern-card fade-in">
             <div className="card-header">
-              <h1 className="card-title">{article.title}</h1>
+              <h1 className="card-title gradient-text neon-text floating">{article.title}</h1>
               <div className="card-meta">
-                <span>🕐 {new Date(article.created_at).toLocaleDateString('zh-CN')}</span>
+                <span className="gradient-text">🕐 {new Date(article.created_at).toLocaleDateString('zh-CN')}</span>
                 {article.updated_at !== article.created_at && (
-                  <span>✏️ {new Date(article.updated_at).toLocaleDateString('zh-CN')} 更新</span>
+                  <span className="gradient-text">✏️ {new Date(article.updated_at).toLocaleDateString('zh-CN')} 更新</span>
                 )}
                 {article.category && (
-                  <span>📂 {article.category}</span>
+                  <span className="modern-tag">📂 {article.category}</span>
                 )}
               </div>
             </div>
@@ -216,17 +222,8 @@ export default function Article() {
                 {article.tags.map((tag, index) => (
                   <span
                     key={index}
-                    className="tag"
-                    style={{
-                      display: 'inline-block',
-                      background: 'var(--secondary-color)',
-                      color: 'var(--text-secondary)',
-                      padding: '0.25rem 0.5rem',
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: '0.75rem',
-                      marginRight: '0.5rem',
-                      marginBottom: '0.25rem'
-                    }}
+                    className="modern-tag floating"
+                    style={{ animationDelay: `${index * 0.1}s` }}
                   >
                     #{tag}
                   </span>
@@ -239,13 +236,13 @@ export default function Article() {
             </div>
 
             <div className="card-actions">
-              <Link href={`/edit/${slug}`}>
-                <a className="btn btn-primary">
+              <Link legacyBehavior href={`/edit/${slug}`}>
+                <a className="glass-button">
                   ✏️ 编辑文章
                 </a>
               </Link>
-              <Link href="/">
-                <a className="btn btn-secondary">
+              <Link legacyBehavior href="/">
+                <a className="glass-button">
                   ← 返回首页
                 </a>
               </Link>
